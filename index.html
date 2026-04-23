@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Estoque — Publicações</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e0ddd6;
+    --border-dark: #c8c4bc;
+    --text: #1a1916;
+    --text-muted: #6b6860;
+    --text-faint: #9e9b96;
+    --accent: #1a6b4a;
+    --accent-light: #e8f4ef;
+    --accent-dark: #124d35;
+    --danger: #c0392b;
+    --danger-light: #fdecea;
+    --warn: #b45309;
+    --warn-light: #fef3cd;
+    --info: #1d4ed8;
+    --info-light: #eff6ff;
+    --font: 'IBM Plex Sans', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --radius: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Layout ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 230px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    z-index: 10;
+  }
+
+  .sidebar-brand {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-brand .logo-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .sidebar-brand .logo-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .nav-group { padding: 12px 0 4px; }
+  .nav-group-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    padding: 0 18px;
+    margin-bottom: 2px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 18px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    border-left: 2px solid transparent;
+    transition: background .12s, color .12s;
+  }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active {
+    background: var(--accent-light);
+    color: var(--accent-dark);
+    border-left-color: var(--accent);
+    font-weight: 500;
+  }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+  .main-content {
+    margin-left: 230px;
+    padding: 28px 32px;
+    flex: 1;
+    max-width: 1100px;
+  }
+
+  /* ── Pages ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Page header ── */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  .page-header h2 { font-size: 20px; font-weight: 600; }
+  .page-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+
+  /* ── Stat grid ── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 600; line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+  .clr-green { color: var(--accent); }
+  .clr-red { color: var(--danger); }
+  .clr-warn { color: var(--warn); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .12s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-danger { background: var(--danger); border-color: #922b21; color: #fff; }
+  .btn-danger:hover { background: #922b21; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-ghost { border-color: transparent; background: transparent; }
+  .btn-ghost:hover { background: var(--bg); }
+
+  /* ── Tables ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #fafaf8; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-green { background: var(--accent-light); color: var(--accent-dark); }
+  .badge-red { background: var(--danger-light); color: var(--danger); }
+  .badge-warn { background: var(--warn-light); color: var(--warn); }
+  .badge-info { background: var(--info-light); color: var(--info); }
+  .badge-gray { background: #f0ede8; color: var(--text-muted); }
+  .badge-teal { background: #e0f2f1; color: #00695c; }
+
+  /* ── Forms ── */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-row.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color .12s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* ── Search bar ── */
+  .search-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-bar input { flex: 1; min-width: 180px; }
+  .search-bar select { min-width: 140px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(20,18,14,.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-dark);
+    border-radius: 8px;
+    padding: 24px 26px;
+    width: 520px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,.14);
+  }
+  .modal-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-hd h3 { font-size: 16px; font-weight: 600; }
+  .modal-close {
+    background: none; border: none; font-size: 20px;
+    color: var(--text-muted); cursor: pointer; line-height: 1; padding: 0 2px;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-ft { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  /* ── Alerts ── */
+  .alert {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin-bottom: 14px;
+    border: 1px solid;
+  }
+  .alert-info { background: var(--info-light); color: var(--info); border-color: #bfdbfe; }
+  .alert-warn { background: var(--warn-light); color: var(--warn); border-color: #fcd34d; }
+  .alert-success { background: var(--accent-light); color: var(--accent-dark); border-color: #a7f3d0; }
+  .alert-danger { background: var(--danger-light); color: var(--danger); border-color: #fca5a5; }
+
+  /* ── Progress bar ── */
+  .progress { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+  .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+  /* ── Location rows ── */
+  .loc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    background: var(--bg);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .loc-qty { font-size: 17px; font-weight: 600; color: var(--accent); font-family: var(--mono); }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .12s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent-dark); border-bottom-color: var(--accent); font-weight: 500; }
+
+  /* ── Forecast ── */
+  .fc-item {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: var(--surface);
+  }
+  .fc-item.warn { border-left-color: var(--warn); }
+  .fc-item.danger { border-left-color: var(--danger); }
+  .fc-item-head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .fc-meta { display: flex; gap: 20px; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+  .fc-meta strong { color: var(--text); }
+
+  /* ── Mono ID ── */
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  /* ── Row actions ── */
+  .row-actions { display: flex; gap: 4px; }
+
+  /* ── Dash grid ── */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 32px; color: var(--text-faint); font-size: 13px; }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ── Notification toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: #1a1916;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .2s, transform .2s;
+    z-index: 999;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; position: relative; height: auto; }
+    .main-content { margin-left: 0; padding: 16px; }
+    .layout { flex-direction: column; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-label">Sistema de</div>
+      <div class="logo-title">📚 Publicações</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Painel</div>
+      <div class="nav-item active" onclick="go('dashboard')"><span class="nav-icon">⊞</span> Dashboard</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Publicações</div>
+      <div class="nav-item" onclick="go('publicacoes')"><span class="nav-icon">📖</span> Publicações</div>
+      <div class="nav-item" onclick="go('especiais')"><span class="nav-icon">★</span> Especiais</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Operações</div>
+      <div class="nav-item" onclick="go('movimentacoes')"><span class="nav-icon">⇄</span> Movimentações</div>
+      <div class="nav-item" onclick="go('pedidos')"><span class="nav-icon">🛒</span> Pedidos</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Análises</div>
+      <div class="nav-item" onclick="go('relatorios')"><span class="nav-icon">▦</span> Relatórios</div>
+      <div class="nav-item" onclick="go('previsao')"><span class="nav-icon">◈</span> Previsão</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- ═══════════════ DASHBOARD ═══════════════ -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div><h2>Dashboard</h2><p>Visão geral do estoque</p></div>
+      </div>
+      <div class="stats-row" id="dash-stats"></div>
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-title">⚠ Alertas — estoque baixo</div>
+          <div id="dash-alerts"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⏱ Últimas movimentações</div>
+          <div id="dash-recent"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📍 Estoque por local</div>
+        <div id="dash-locais"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ PUBLICAÇÕES ═══════════════ -->
+    <div id="page-publicacoes" class="page">
+      <div class="page-header">
+        <div><h2>Publicações</h2><p>Livros e brochuras em estoque</p></div>
+        <button class="btn btn-primary" onclick="openModal('m-add-pub')">+ Adicionar</button>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input id="s-pub" placeholder="Buscar por ID ou nome…" oninput="rPubs()">
+          <select id="f-pub-local" onchange="rPubs()"><option value="">Todos os locais</option></select>
+          <select id="f-pub-status" onchange="rPubs()">
+            <option value="">Todos os status</option>
+            <option value="normal">Normal</option>
+            <option value="baixo">Baixo</option>
+            <option value="esgotado">Esgotado</option>
+          </select>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Nome</th><th>Estoque</th><th>Chegada</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tb-pubs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ESPECIAIS ═══════════════ -->
+    <div id="page-especiais" class="page">
+      <div class="page-header">
+        <div><h2>Publicações especiais</h2><p>Não entram nos relatórios de previsão</p></div>
+        <button class="btn btn-primary" onclick="openModal('m-add-esp')">+ Adicionar</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Nome</th><th>Descrição</th><th>Estoque</th><th>Chegada</th><th>Ações</th></tr></thead>
+            <tbody id="tb-esp"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MOVIMENTAÇÕES ═══════════════ -->
+    <div id="page-movimentacoes" class="page">
+      <div class="page-header">
+        <div><h2>Movimentações</h2><p>Histórico completo de entradas e saídas</p></div>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input id="s-mov" placeholder="Buscar publicação ou responsável…" oninput="rMovs()" style="flex:1">
+          <select id="f-mov-tipo" onchange="rMovs()"><option value="">Tipo: todos</option><option value="Entrada">Entrada</option><option value="Saída">Saída</option></select>
+          <select id="f-mov-mes" onchange="rMovs()"><option value="">Todos os meses</option></select>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Data/Hora</th><th>Publicação</th><th>Tipo</th><th>Qtd</th><th>Local</th><th>Responsável</th></tr></thead>
+            <tbody id="tb-movs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ PEDIDOS ═══════════════ -->
+    <div id="page-pedidos" class="page">
+      <div class="page-header">
+        <div><h2>Pedidos</h2><p>Controle de solicitações de reposição</p></div>
+        <button class="btn btn-primary" onclick="openModal('m-add-pedido')">+ Novo pedido</button>
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" onclick="filtPedido('Pendente',this)">Pendentes</div>
+          <div class="tab" onclick="filtPedido('Confirmado',this)">Confirmados</div>
+          <div class="tab" onclick="filtPedido('Recebido',this)">Recebidos</div>
+          <div class="tab" onclick="filtPedido('',this)">Todos</div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Publicação</th><th>Qtd solicitada</th><th>Data do pedido</th><th>Status</th><th>Chegada confirmada</th><th>Ações</th></tr></thead>
+            <tbody id="tb-pedidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ RELATÓRIOS ═══════════════ -->
+    <div id="page-relatorios" class="page">
+      <div class="page-header">
+        <div><h2>Relatório mensal</h2><p>Publicações normais — especiais excluídas</p></div>
+      </div>
+      <div class="card" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <div class="field" style="margin:0;flex:1;min-width:160px">
+          <label>Mês de referência</label>
+          <select id="sel-rel-mes"></select>
+        </div>
+        <button class="btn btn-primary" onclick="gerarRel()">Gerar relatório</button>
+      </div>
+      <div id="rel-out"></div>
+    </div>
+
+    <!-- ═══════════════ PREVISÃO ═══════════════ -->
+    <div id="page-previsao" class="page">
+      <div class="page-header">
+        <div><h2>Previsão de reposição</h2><p>Baseado na média histórica de saídas mensais</p></div>
+      </div>
+      <div id="prev-out"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════ MODAIS ═══════════════ -->
+
+<!-- Adicionar publicação normal -->
+<div class="modal-overlay" id="m-add-pub">
+  <div class="modal">
+    <div class="modal-hd"><h3>Adicionar publicação</h3><button class="modal-close" onclick="closeModal('m-add-pub')">×</button></div>
+    <div class="form-row">
+      <div class="field"><label>ID *</label><input id="p-id" placeholder="Ex: B-001, R-2024/03"></div>
+      <div class="field"><label>Nome *</label><input id="p-nome"></div>
+    </div>
+    <div class="field"><label>Descrição</label><textarea id="p-desc" placeholder="Descreva brevemente a publicação"></textarea></div>
+    <div class="form-row">
+      <div class="field"><label>Quantidade inicial *</label><input id="p-qty" type="number" min="0" value="0"></div>
+      <div class="field"><label>Local de armazenamento *</label><input id="p-local" placeholder="Ex: Casa de Kleyton"></div>
+    </div>
+    <div class="field"><label>Responsável pela entrada</label><input id="p-resp" placeholder="Nome completo"></div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('m-add-pub')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addPub()">Salvar publicação</button>
+    </div>
+  </div>
+</div>
+
+<!-- Adicionar publicação especial -->
+<div class="modal-overlay" id="m-add-esp">
+  <div class="modal">
+    <div class="modal-hd"><h3>Adicionar publicação especial</h3><button class="modal-close" onclick="closeModal('m-add-esp')">×</button></div>
+    <div class="form-row">
+      <div class="field"><label>ID *</label><input id="e-id" placeholder="Ex: E-001"></div>
+      <div class="field"><label>Nome *</label><input id="e-nome"></div>
+    </div>
+    <div class="field"><label>Descrição</label><textarea id="e-desc"></textarea></div>
+    <div class="form-row">
+      <div class="field"><label>Quantidade *</label><input id="e-qty" type="number" min="0" value="0"></div>
+      <div class="field"><label>Local *</label><input id="e-local" placeholder="Ex: Salão do Reino"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('m-add-esp')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addEsp()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Registrar entrada -->
+<div class="modal-overlay" id="m-entrada">
+  <div class="modal">
+    <div class="modal-hd"><h3>Registrar entrada</h3><button class="modal-close" onclick="closeModal('m-entrada')">×</button></div>
+    <div class="alert alert-info" id="ent-info"></div>
+    <input type="hidden" id="ent-pub-id">
+    <div class="field"><label>Local de destino *</label><input id="ent-local" placeholder="Ex: Casa de Kleyton"></div>
+    <div class="field"><label>Quantidade *</label><input id="ent-qty" type="number" min="1" value="1"></div>
+    <div class="field"><label>Responsável</label><input id="ent-resp" placeholder="Nome da pessoa"></div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('m-entrada')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmaEntrada()">Confirmar entrada</button>
+    </div>
+  </div>
+</div>
+
+<!-- Registrar saída -->
+<div class="modal-overlay" id="m-saida">
+  <div class="modal">
+    <div class="modal-hd"><h3>Registrar saída</h3><button class="modal-close" onclick="closeModal('m-saida')">×</button></div>
+    <div class="alert alert-warn" id="sai-info"></div>
+    <input type="hidden" id="sai-pub-id">
+    <div class="field"><label>Local de origem *</label><select id="sai-local"></select></div>
+    <div class="field"><label>Quantidade *</label><input id="sai-qty" type="number" min="1" value="1"></div>
+    <div class="field"><label>Responsável *</label><input id="sai-resp" placeholder="Nome da pessoa"></div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('m-saida')">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmaSaida()">Confirmar saída</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detalhes da publicação -->
+<div class="modal-overlay" id="m-detail">
+  <div class="modal" style="width:600px">
+    <div class="modal-hd"><h3 id="det-title">Detalhes</h3><button class="modal-close" onclick="closeModal('m-detail')">×</button></div>
+    <div id="det-body"></div>
+  </div>
+</div>
+
+<!-- Novo pedido -->
+<div class="modal-overlay" id="m-add-pedido">
+  <div class="modal">
+    <div class="modal-hd"><h3>Novo pedido</h3><button class="modal-close" onclick="closeModal('m-add-pedido')">×</button></div>
+    <div class="field"><label>Publicação *</label><select id="ped-pub"></select></div>
+    <div class="field"><label>Quantidade solicitada *</label><input id="ped-qty" type="number" min="1" value="1"></div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('m-add-pedido')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addPedido()">Criar pedido</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DB helpers — localStorage simula banco relacional
+// ═══════════════════════════════════════════════════════
+const K = k => 'pub_estoque_' + k
+const get = k => { try { return JSON.parse(localStorage.getItem(K(k)) || 'null') } catch { return null } }
+const set = (k, v) => localStorage.setItem(K(k), JSON.stringify(v))
+
+function seed() {
+  if (get('seeded')) return
+  set('publicacoes', [
+    { id: 'B-001', nome: 'Aprenda com o Grande Mestre', desc: 'Livro de estudo bíblico para adultos', qtd: 650, chegada: '2024-01-15', saida: null },
+    { id: 'B-002', nome: 'Que Ensina a Bíblia?', desc: 'Livro de doutrina bíblica', qtd: 420, chegada: '2024-02-10', saida: null },
+    { id: 'br-2024/03', nome: 'A Torre de Vigia', desc: 'Brochura mensal — edição de estudo', qtd: 280, chegada: '2024-03-01', saida: null },
+    { id: 'R-004', nome: 'Despertai!', desc: 'Revista informativa mensal', qtd: 180, chegada: '2024-01-20', saida: null },
+  ])
+  set('especiais', [
+    { id: 'E-001', nome: 'Programa da Assembleia', desc: 'Material especial para assembleia regional', qtd: 200, chegada: '2024-03-15', saida: null },
+  ])
+  set('locais', [
+    { pubId: 'B-001', local: 'Casa de Kleyton', qty: 400 },
+    { pubId: 'B-001', local: 'Salão do Reino', qty: 250 },
+    { pubId: 'B-002', local: 'Salão do Reino', qty: 300 },
+    { pubId: 'B-002', local: 'Casa de Maria', qty: 120 },
+    { pubId: 'br-2024/03', local: 'Casa de Kleyton', qty: 160 },
+    { pubId: 'br-2024/03', local: 'Salão do Reino', qty: 120 },
+    { pubId: 'R-004', local: 'Salão do Reino', qty: 180 },
+    { pubId: 'E-001', local: 'Salão do Reino', qty: 200 },
+  ])
+  const base = new Date('2024-02-01')
+  const m = (id, tipo, qty, local, resp, days) => {
+    const d = new Date(base); d.setDate(d.getDate() + days)
+    return { id: 'M' + Date.now() + Math.random().toString(36).slice(2), pubId: id, tipo, qty, local, resp, data: d.toISOString() }
+  }
+  set('movimentacoes', [
+    m('B-001','Entrada',650,'Casa de Kleyton','Kleyton Silva',0),
+    m('B-001','Saída',120,'Salão do Reino','João Mendes',5),
+    m('B-001','Saída',80,'Casa de Kleyton','Pedro Alves',12),
+    m('B-002','Entrada',420,'Salão do Reino','Maria Santos',2),
+    m('B-002','Saída',100,'Salão do Reino','Ana Lima',8),
+    m('B-002','Saída',80,'Casa de Maria','Carlos Souza',22),
+    m('br-2024/03','Entrada',280,'Casa de Kleyton','Kleyton Silva',30),
+    m('br-2024/03','Saída',60,'Salão do Reino','Carlos Souza',35),
+    m('br-2024/03','Saída',40,'Casa de Kleyton','Rita Nunes',40),
+    m('R-004','Entrada',180,'Salão do Reino','Maria Santos',1),
+    m('R-004','Saída',50,'Salão do Reino','João Mendes',15),
+  ])
+  set('pedidos', [])
+  set('seeded', true)
+}
+seed()
+
+// ─── Accessors ───
+const getPubs = () => get('publicacoes') || []
+const getEsp  = () => get('especiais')   || []
+const getLocs = () => get('locais')      || []
+const getMovs = () => get('movimentacoes') || []
+const getPeds = () => get('pedidos')     || []
+
+const totalPub = id => getLocs().filter(l => l.pubId === id).reduce((s, l) => s + l.qty, 0)
+
+const statusPub = total => {
+  if (total === 0) return { label: 'Esgotado', cls: 'badge-red', key: 'esgotado' }
+  if (total < 50)  return { label: 'Baixo',    cls: 'badge-warn', key: 'baixo' }
+  return               { label: 'Normal',    cls: 'badge-green', key: 'normal' }
+}
+
+const allPubMap = () => Object.fromEntries([...getPubs(), ...getEsp()].map(p => [p.id, p]))
+
+// ─── Formatting ───
+const fmtDate = d => d ? new Date(d).toLocaleDateString('pt-BR') : '—'
+const fmtDT   = d => d ? new Date(d).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—'
+const fmtMesKey = k => { const [y,m]=k.split('-'); const ms=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']; return ms[+m-1]+'/'+y }
+const monthKey  = d => { const dt=new Date(d); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}` }
+
+// ─── UI Helpers ───
+let _pedFiltro = 'Pendente'
+
+function go(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'))
+  document.getElementById('page-' + page).classList.add('active')
+  document.querySelector(`[onclick="go('${page}')"]`).classList.add('active')
+  const renders = {
+    dashboard:    renderDash,
+    publicacoes:  () => { rPubs(); populateLocalFilter() },
+    especiais:    rEsp,
+    movimentacoes:() => { rMovs(); populateMesFilter() },
+    pedidos:      () => { rPedidos(); populatePedidoSel() },
+    relatorios:   populateRelMes,
+    previsao:     renderPrevisao,
+  }
+  renders[page]?.()
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open') }
+function closeModal(id) { document.getElementById(id).classList.remove('open') }
+
+function toast(msg, isErr = false) {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.style.background = isErr ? '#c0392b' : '#1a1916'
+  t.classList.add('show')
+  setTimeout(() => t.classList.remove('show'), 2800)
+}
+
+// ═══════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderDash() {
+  const pubs = getPubs(), movs = getMovs()
+  const now = new Date(), curKey = monthKey(now)
+  const mesMovs = movs.filter(mv => monthKey(mv.data) === curKey)
+  const ent  = mesMovs.filter(mv => mv.tipo === 'Entrada').reduce((s,mv) => s+mv.qty, 0)
+  const sai  = mesMovs.filter(mv => mv.tipo === 'Saída').reduce((s,mv) => s+mv.qty, 0)
+  const total = pubs.reduce((s,p) => s + totalPub(p.id), 0)
+  const alertas = pubs.filter(p => totalPub(p.id) < 50)
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total em estoque</div><div class="stat-value">${total.toLocaleString('pt-BR')}</div><div class="stat-sub">${pubs.length} títulos cadastrados</div></div>
+    <div class="stat-card"><div class="stat-label">Entradas este mês</div><div class="stat-value clr-green">+${ent}</div></div>
+    <div class="stat-card"><div class="stat-label">Saídas este mês</div><div class="stat-value clr-red">−${sai}</div></div>
+    <div class="stat-card"><div class="stat-label">Alertas ativos</div><div class="stat-value ${alertas.length ? 'clr-red' : 'clr-green'}">${alertas.length}</div><div class="stat-sub">${alertas.length ? 'reposição necessária' : 'tudo ok'}</div></div>
+  `
+
+  const al = document.getElementById('dash-alerts')
+  if (!alertas.length) { al.innerHTML = '<div class="empty">Nenhum alerta no momento ✓</div>' }
+  else al.innerHTML = alertas.map(p => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:500">${p.nome}</div>
+        <div style="font-size:11px;color:var(--text-faint)">${p.id}</div>
+      </div>
+      <span class="badge badge-red">${totalPub(p.id)} unid.</span>
+    </div>`).join('')
+
+  const recent = movs.slice().sort((a,b) => new Date(b.data)-new Date(a.data)).slice(0,6)
+  const pm = allPubMap()
+  const rd = document.getElementById('dash-recent')
+  if (!recent.length) { rd.innerHTML = '<div class="empty">Sem movimentações</div>' }
+  else rd.innerHTML = recent.map(mv => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-size:13px">${pm[mv.pubId]?.nome || mv.pubId}</div>
+        <div style="font-size:11px;color:var(--text-faint)">${mv.local} · ${fmtDate(mv.data)}</div>
+      </div>
+      <span class="badge ${mv.tipo==='Entrada'?'badge-green':'badge-red'}">${mv.tipo==='Entrada'?'+':'−'}${mv.qty}</span>
+    </div>`).join('')
+
+  const locTotals = {}
+  getLocs().forEach(l => { locTotals[l.local] = (locTotals[l.local]||0) + l.qty })
+  const maxQ = Math.max(...Object.values(locTotals), 1)
+  document.getElementById('dash-locais').innerHTML = Object.entries(locTotals)
+    .sort((a,b) => b[1]-a[1])
+    .map(([loc,qty]) => `
+      <div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+          <span>${loc}</span><strong>${qty.toLocaleString('pt-BR')}</strong>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:${Math.round(qty/maxQ*100)}%"></div></div>
+      </div>`).join('')
+}
+
+// ═══════════════════════════════════════════════════════
+//  PUBLICAÇÕES
+// ═══════════════════════════════════════════════════════
+function rPubs() {
+  const q  = (document.getElementById('s-pub')?.value || '').toLowerCase()
+  const lf = document.getElementById('f-pub-local')?.value || ''
+  const sf = document.getElementById('f-pub-status')?.value || ''
+  const twoMonthsAgo = new Date(); twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2)
+
+  let list = getPubs().filter(p => {
+    const tot = totalPub(p.id)
+    const st  = statusPub(tot)
+    const matchQ = p.id.toLowerCase().includes(q) || p.nome.toLowerCase().includes(q)
+    const matchL = !lf || getLocs().some(l => l.pubId === p.id && l.local === lf)
+    const matchS = !sf || st.key === sf
+    return matchQ && matchL && matchS
+  })
+
+  document.getElementById('tb-pubs').innerHTML = list.length === 0
+    ? `<tr><td colspan="6" class="empty">Nenhuma publicação encontrada</td></tr>`
+    : list.map(p => {
+        const tot = totalPub(p.id)
+        const st  = statusPub(tot)
+        const expirado = p.saida && new Date(p.saida) < twoMonthsAgo
+        return `<tr${expirado ? ' style="opacity:.4"' : ''}>
+          <td><code>${p.id}</code></td>
+          <td><strong>${p.nome}</strong>${p.desc ? `<div style="font-size:11px;color:var(--text-faint);margin-top:2px">${p.desc}</div>` : ''}</td>
+          <td><strong>${tot}</strong></td>
+          <td style="font-size:12px;color:var(--text-muted)">${fmtDate(p.chegada)}</td>
+          <td><span class="badge ${st.cls}">${st.label}</span></td>
+          <td><div class="row-actions">
+            <button class="btn btn-sm" onclick="showDetail('${p.id}',false)">Ver</button>
+            <button class="btn btn-sm btn-primary" onclick="openEntrada('${p.id}')">+ Entrada</button>
+            <button class="btn btn-sm btn-danger" onclick="openSaida('${p.id}')">− Saída</button>
+          </div></td>
+        </tr>`
+      }).join('')
+}
+
+function populateLocalFilter() {
+  const locs = [...new Set(getLocs().map(l => l.local))]
+  const sel  = document.getElementById('f-pub-local')
+  sel.innerHTML = '<option value="">Todos os locais</option>' + locs.map(l => `<option>${l}</option>`).join('')
+}
+
+function addPub() {
+  const id    = document.getElementById('p-id').value.trim()
+  const nome  = document.getElementById('p-nome').value.trim()
+  const desc  = document.getElementById('p-desc').value.trim()
+  const qty   = parseInt(document.getElementById('p-qty').value) || 0
+  const local = document.getElementById('p-local').value.trim()
+  const resp  = document.getElementById('p-resp').value.trim() || 'Sistema'
+  if (!id || !nome) { toast('ID e nome são obrigatórios.', true); return }
+  if (getPubs().find(p => p.id === id) || getEsp().find(p => p.id === id)) { toast('Já existe uma publicação com esse ID.', true); return }
+  const pubs = getPubs()
+  pubs.push({ id, nome, desc, qtd: qty, chegada: new Date().toISOString().slice(0,10), saida: null })
+  set('publicacoes', pubs)
+  if (qty > 0 && local) {
+    const locs = getLocs(); locs.push({ pubId: id, local, qty }); set('locais', locs)
+    const movs = getMovs(); movs.push({ id:'M'+Date.now(), pubId:id, tipo:'Entrada', qty, local, resp, data: new Date().toISOString() }); set('movimentacoes', movs)
+  }
+  closeModal('m-add-pub')
+  ;['p-id','p-nome','p-desc','p-local','p-resp'].forEach(i => document.getElementById(i).value='')
+  document.getElementById('p-qty').value = 0
+  rPubs(); toast('Publicação adicionada com sucesso!')
+}
+
+// ═══════════════════════════════════════════════════════
+//  ESPECIAIS
+// ═══════════════════════════════════════════════════════
+function rEsp() {
+  const list = getEsp()
+  document.getElementById('tb-esp').innerHTML = list.length === 0
+    ? `<tr><td colspan="6" class="empty">Nenhuma publicação especial</td></tr>`
+    : list.map(p => `<tr>
+        <td><code>${p.id}</code></td>
+        <td><strong>${p.nome}</strong></td>
+        <td style="font-size:12px;color:var(--text-muted)">${p.desc||'—'}</td>
+        <td><strong>${totalPub(p.id)}</strong></td>
+        <td style="font-size:12px;color:var(--text-muted)">${fmtDate(p.chegada)}</td>
+        <td><div class="row-actions">
+          <button class="btn btn-sm" onclick="showDetail('${p.id}',true)">Ver</button>
+          <button class="btn btn-sm btn-primary" onclick="openEntrada('${p.id}')">+ Entrada</button>
+          <button class="btn btn-sm btn-danger" onclick="openSaida('${p.id}')">− Saída</button>
+        </div></td>
+      </tr>`).join('')
+}
+
+function addEsp() {
+  const id   = document.getElementById('e-id').value.trim()
+  const nome = document.getElementById('e-nome').value.trim()
+  const desc = document.getElementById('e-desc').value.trim()
+  const qty  = parseInt(document.getElementById('e-qty').value) || 0
+  const local= document.getElementById('e-local').value.trim()
+  if (!id || !nome) { toast('ID e nome são obrigatórios.', true); return }
+  if (getPubs().find(p=>p.id===id) || getEsp().find(p=>p.id===id)) { toast('ID já existe.', true); return }
+  const esp = getEsp()
+  esp.push({ id, nome, desc, qtd: qty, chegada: new Date().toISOString().slice(0,10), saida: null })
+  set('especiais', esp)
+  if (qty > 0 && local) {
+    const locs = getLocs(); locs.push({ pubId:id, local, qty }); set('locais', locs)
+    const movs = getMovs(); movs.push({ id:'M'+Date.now(), pubId:id, tipo:'Entrada', qty, local, resp:'Sistema', data: new Date().toISOString() }); set('movimentacoes', movs)
+  }
+  closeModal('m-add-esp')
+  ;['e-id','e-nome','e-desc','e-local'].forEach(i => document.getElementById(i).value='')
+  document.getElementById('e-qty').value=0
+  rEsp(); toast('Publicação especial adicionada!')
+}
+
+// ═══════════════════════════════════════════════════════
+//  ENTRADA / SAÍDA
+// ═══════════════════════════════════════════════════════
+function openEntrada(pubId) {
+  const pm  = allPubMap()
+  const pub = pm[pubId]
+  document.getElementById('ent-pub-id').value = pubId
+  document.getElementById('ent-info').textContent = `${pub?.nome} — Estoque atual: ${totalPub(pubId)} unidades`
+  document.getElementById('ent-local').value = ''
+  document.getElementById('ent-qty').value   = 1
+  document.getElementById('ent-resp').value  = ''
+  openModal('m-entrada')
+}
+
+function confirmaEntrada() {
+  const pubId = document.getElementById('ent-pub-id').value
+  const local = document.getElementById('ent-local').value.trim()
+  const qty   = parseInt(document.getElementById('ent-qty').value)
+  const resp  = document.getElementById('ent-resp').value.trim() || 'Sistema'
+  if (!local || !qty || qty < 1) { toast('Preencha local e quantidade.', true); return }
+  const locs = getLocs()
+  const idx  = locs.findIndex(l => l.pubId === pubId && l.local === local)
+  if (idx === -1) locs.push({ pubId, local, qty })
+  else locs[idx].qty += qty
+  set('locais', locs)
+  const movs = getMovs()
+  movs.push({ id:'M'+Date.now(), pubId, tipo:'Entrada', qty, local, resp, data: new Date().toISOString() })
+  set('movimentacoes', movs)
+  closeModal('m-entrada')
+  rPubs(); rEsp(); toast(`Entrada de ${qty} unidades registrada!`)
+}
+
+function openSaida(pubId) {
+  const pm  = allPubMap()
+  const pub = pm[pubId]
+  document.getElementById('sai-pub-id').value = pubId
+  document.getElementById('sai-info').textContent = `${pub?.nome} — Estoque total: ${totalPub(pubId)} unidades`
+  const locs = getLocs().filter(l => l.pubId === pubId && l.qty > 0)
+  document.getElementById('sai-local').innerHTML = locs.map(l => `<option value="${l.local}">${l.local} — ${l.qty} disponível</option>`).join('')
+  document.getElementById('sai-qty').value  = 1
+  document.getElementById('sai-resp').value = ''
+  openModal('m-saida')
+}
+
+function confirmaSaida() {
+  const pubId = document.getElementById('sai-pub-id').value
+  const local = document.getElementById('sai-local').value
+  const qty   = parseInt(document.getElementById('sai-qty').value)
+  const resp  = document.getElementById('sai-resp').value.trim()
+  if (!local || !qty || qty < 1) { toast('Preencha todos os campos.', true); return }
+  if (!resp) { toast('Informe o nome do responsável.', true); return }
+  const locs = getLocs()
+  const idx  = locs.findIndex(l => l.pubId === pubId && l.local === local)
+  if (idx === -1 || locs[idx].qty < qty) { toast('Quantidade indisponível neste local.', true); return }
+  locs[idx].qty -= qty
+  set('locais', locs)
+  const movs = getMovs()
+  movs.push({ id:'M'+Date.now(), pubId, tipo:'Saída', qty, local, resp, data: new Date().toISOString() })
+  set('movimentacoes', movs)
+  closeModal('m-saida')
+  rPubs(); rEsp(); toast(`Saída de ${qty} unidades registrada!`)
+}
+
+// ═══════════════════════════════════════════════════════
+//  DETALHE
+// ═══════════════════════════════════════════════════════
+function showDetail(pubId, isEsp) {
+  const list = isEsp ? getEsp() : getPubs()
+  const pub  = list.find(p => p.id === pubId)
+  if (!pub) return
+  const locs = getLocs().filter(l => l.pubId === pubId)
+  const movs = getMovs().filter(mv => mv.pubId === pubId).sort((a,b) => new Date(b.data)-new Date(a.data))
+  document.getElementById('det-title').textContent = pub.nome
+  document.getElementById('det-body').innerHTML = `
+    <div style="display:flex;gap:12px;margin-bottom:6px;flex-wrap:wrap">
+      <span class="badge badge-gray">${pub.id}</span>
+      ${isEsp ? '<span class="badge badge-teal">Especial</span>' : ''}
+      <span class="badge badge-gray">Chegada: ${fmtDate(pub.chegada)}</span>
+    </div>
+    ${pub.desc ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">${pub.desc}</p>` : ''}
+    <div class="divider"></div>
+    <div class="card-title">Estoque por local</div>
+    ${locs.length===0 ? '<div class="empty">Sem locais cadastrados</div>' : locs.map(l=>`
+      <div class="loc-item">
+        <span>${l.local}</span>
+        <span class="loc-qty">${l.qty}</span>
+      </div>`).join('')}
+    <div class="divider"></div>
+    <div class="card-title">Histórico de movimentações (${movs.length})</div>
+    ${movs.length===0 ? '<div class="empty">Nenhuma movimentação</div>' : movs.map(mv=>`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <span class="badge ${mv.tipo==='Entrada'?'badge-green':'badge-red'}" style="margin-right:8px">${mv.tipo}</span>
+          <span style="font-size:13px"><strong>${mv.qty}</strong> unid. — ${mv.local}</span>
+          <div style="font-size:11px;color:var(--text-faint);margin-top:3px">${mv.resp} · ${fmtDT(mv.data)}</div>
+        </div>
+      </div>`).join('')}
+  `
+  openModal('m-detail')
+}
+
+// ═══════════════════════════════════════════════════════
+//  MOVIMENTAÇÕES
+// ═══════════════════════════════════════════════════════
+function populateMesFilter() {
+  const keys = [...new Set(getMovs().map(mv => monthKey(mv.data)))].sort().reverse()
+  document.getElementById('f-mov-mes').innerHTML =
+    '<option value="">Todos os meses</option>' +
+    keys.map(k => `<option value="${k}">${fmtMesKey(k)}</option>`).join('')
+}
+
+function rMovs() {
+  const q    = (document.getElementById('s-mov')?.value||'').toLowerCase()
+  const tipo = document.getElementById('f-mov-tipo')?.value || ''
+  const mes  = document.getElementById('f-mov-mes')?.value  || ''
+  const pm   = allPubMap()
+  const list = getMovs()
+    .filter(mv => {
+      const nome = pm[mv.pubId]?.nome || ''
+      return (!q || mv.pubId.toLowerCase().includes(q) || nome.toLowerCase().includes(q) || mv.resp.toLowerCase().includes(q))
+          && (!tipo || mv.tipo === tipo)
+          && (!mes  || monthKey(mv.data) === mes)
+    })
+    .sort((a,b) => new Date(b.data)-new Date(a.data))
+
+  document.getElementById('tb-movs').innerHTML = list.length === 0
+    ? `<tr><td colspan="6" class="empty">Nenhuma movimentação encontrada</td></tr>`
+    : list.map(mv => `<tr>
+        <td style="font-size:12px;white-space:nowrap">${fmtDT(mv.data)}</td>
+        <td>
+          <div style="font-weight:500">${pm[mv.pubId]?.nome||mv.pubId}</div>
+          <div style="font-size:11px;color:var(--text-faint)">${mv.pubId}</div>
+        </td>
+        <td><span class="badge ${mv.tipo==='Entrada'?'badge-green':'badge-red'}">${mv.tipo}</span></td>
+        <td style="font-weight:600;font-family:var(--mono)">${mv.tipo==='Entrada'?'+':'−'}${mv.qty}</td>
+        <td style="font-size:13px">${mv.local}</td>
+        <td style="font-size:13px">${mv.resp}</td>
+      </tr>`).join('')
+}
+
+// ═══════════════════════════════════════════════════════
+//  PEDIDOS
+// ═══════════════════════════════════════════════════════
+function populatePedidoSel() {
+  document.getElementById('ped-pub').innerHTML =
+    getPubs().map(p => `<option value="${p.id}">${p.nome} (${p.id})</option>`).join('')
+}
+
+function filtPedido(status, el) {
+  _pedFiltro = status
+  document.querySelectorAll('#page-pedidos .tab').forEach(t => t.classList.remove('active'))
+  el.classList.add('active')
+  rPedidos()
+}
+
+function rPedidos() {
+  const pm  = allPubMap()
+  let list  = getPeds()
+  if (_pedFiltro) list = list.filter(p => p.status === _pedFiltro)
+  list = list.sort((a,b) => new Date(b.dataPedido)-new Date(a.dataPedido))
+  const smap = { Pendente:'badge-warn', Confirmado:'badge-info', Recebido:'badge-green' }
+  document.getElementById('tb-pedidos').innerHTML = list.length === 0
+    ? `<tr><td colspan="7" class="empty">Nenhum pedido encontrado</td></tr>`
+    : list.map(p => `<tr>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--text-faint)">${p.id.slice(-6)}</td>
+        <td><strong>${pm[p.pubId]?.nome||p.pubId}</strong></td>
+        <td style="font-weight:600">${p.qty}</td>
+        <td style="font-size:12px">${fmtDate(p.dataPedido)}</td>
+        <td><span class="badge ${smap[p.status]||'badge-gray'}">${p.status}</span></td>
+        <td style="font-size:12px">${p.dataChegada ? fmtDate(p.dataChegada) : '—'}</td>
+        <td><div class="row-actions">
+          ${p.status==='Pendente'   ? `<button class="btn btn-sm btn-primary" onclick="avancaPedido('${p.id}','Confirmado')">Confirmar</button>` : ''}
+          ${p.status==='Confirmado' ? `<button class="btn btn-sm btn-primary" onclick="avancaPedido('${p.id}','Recebido')">Marcar recebido</button>` : ''}
+        </div></td>
+      </tr>`).join('')
+}
+
+function addPedido() {
+  const pubId = document.getElementById('ped-pub').value
+  const qty   = parseInt(document.getElementById('ped-qty').value)
+  if (!pubId || qty < 1) { toast('Preencha os campos.', true); return }
+  const peds = getPeds()
+  peds.push({ id:'P'+Date.now(), pubId, qty, dataPedido: new Date().toISOString().slice(0,10), status:'Pendente', dataChegada:null })
+  set('pedidos', peds)
+  closeModal('m-add-pedido')
+  rPedidos(); toast('Pedido criado com sucesso!')
+}
+
+function avancaPedido(id, novoStatus) {
+  const peds = getPeds()
+  const idx  = peds.findIndex(p => p.id === id)
+  if (idx === -1) return
+  peds[idx].status = novoStatus
+  if (novoStatus === 'Recebido') peds[idx].dataChegada = new Date().toISOString().slice(0,10)
+  set('pedidos', peds)
+  rPedidos(); toast(`Pedido marcado como ${novoStatus}.`)
+}
+
+// ═══════════════════════════════════════════════════════
+//  RELATÓRIOS
+// ═══════════════════════════════════════════════════════
+function populateRelMes() {
+  const keys = [...new Set(getMovs().map(mv => monthKey(mv.data)))]
+  const curKey = monthKey(new Date())
+  if (!keys.includes(curKey)) keys.push(curKey)
+  document.getElementById('sel-rel-mes').innerHTML =
+    keys.sort().reverse().map(k => `<option value="${k}">${fmtMesKey(k)}</option>`).join('')
+}
+
+function gerarRel() {
+  const mes    = document.getElementById('sel-rel-mes').value
+  if (!mes) return
+  const espIds = new Set(getEsp().map(e => e.id))
+  const pubs   = getPubs()
+  const movs   = getMovs().filter(mv => !espIds.has(mv.pubId) && monthKey(mv.data) === mes)
+  const totEnt = movs.filter(mv=>mv.tipo==='Entrada').reduce((s,mv)=>s+mv.qty,0)
+  const totSai = movs.filter(mv=>mv.tipo==='Saída').reduce((s,mv)=>s+mv.qty,0)
+
+  const porPub = {}
+  pubs.filter(p => !espIds.has(p.id)).forEach(p => {
+    const pm = movs.filter(mv => mv.pubId===p.id)
+    const e  = pm.filter(mv=>mv.tipo==='Entrada').reduce((s,mv)=>s+mv.qty,0)
+    const s  = pm.filter(mv=>mv.tipo==='Saída').reduce((s,mv)=>s+mv.qty,0)
+    if (e||s) porPub[p.id] = { nome:p.nome, e, s, saldo:totalPub(p.id) }
+  })
+
+  const rows = Object.entries(porPub)
+  document.getElementById('rel-out').innerHTML = `
+    <div class="stats-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card"><div class="stat-label">Total entradas</div><div class="stat-value clr-green">+${totEnt}</div></div>
+      <div class="stat-card"><div class="stat-label">Total saídas</div><div class="stat-value clr-red">−${totSai}</div></div>
+      <div class="stat-card"><div class="stat-label">Saldo líquido</div><div class="stat-value ${totEnt-totSai>=0?'clr-green':'clr-red'}">${totEnt-totSai>=0?'+':''}${totEnt-totSai}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Detalhamento — ${fmtMesKey(mes)}</div>
+      ${rows.length===0 ? '<div class="empty">Nenhuma movimentação no período para publicações normais</div>' : `
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Publicação</th><th>ID</th><th>Entradas</th><th>Saídas</th><th>Saldo atual</th></tr></thead>
+          <tbody>${rows.map(([id,r])=>`<tr>
+            <td><strong>${r.nome}</strong></td>
+            <td><code>${id}</code></td>
+            <td style="color:var(--accent);font-weight:600">+${r.e}</td>
+            <td style="color:var(--danger);font-weight:600">−${r.s}</td>
+            <td style="font-weight:600">${r.saldo}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`}
+    </div>`
+}
+
+// ═══════════════════════════════════════════════════════
+//  PREVISÃO
+// ═══════════════════════════════════════════════════════
+function renderPrevisao() {
+  const espIds = new Set(getEsp().map(e => e.id))
+  const movs   = getMovs()
+  const pubs   = getPubs().filter(p => !espIds.has(p.id))
+
+  // média mensal de saídas por publicação
+  const saidasMes = {}
+  movs.filter(mv => !espIds.has(mv.pubId) && mv.tipo === 'Saída').forEach(mv => {
+    if (!saidasMes[mv.pubId]) saidasMes[mv.pubId] = {}
+    const k = monthKey(mv.data)
+    saidasMes[mv.pubId][k] = (saidasMes[mv.pubId][k]||0) + mv.qty
+  })
+
+  const items = pubs.map(p => {
+    const hist   = Object.values(saidasMes[p.id]||{})
+    const media  = hist.length ? hist.reduce((a,b)=>a+b,0)/hist.length : 0
+    const estoque= totalPub(p.id)
+    const meses  = media > 0 ? estoque / media : Infinity
+    return { p, media: Math.round(media), estoque, meses }
+  }).sort((a,b) => a.meses - b.meses)
+
+  if (!items.length) { document.getElementById('prev-out').innerHTML = '<div class="empty">Nenhuma publicação cadastrada</div>'; return }
+
+  document.getElementById('prev-out').innerHTML = `
+    <div class="alert alert-info" style="margin-bottom:16px">
+      Previsão baseada na média histórica de saídas mensais por publicação. Recomendação = média × 3 meses.
+    </div>` +
+    items.map(({ p, media, estoque, meses }) => {
+      const cls  = meses <= 1 ? 'danger' : meses <= 2 ? 'warn' : ''
+      const label= meses === Infinity ? '∞ — estável' : meses === 0 ? 'Esgotado' : `~${Math.ceil(meses)} mês(es)`
+      const badge= meses === Infinity ? 'badge-green' : meses <= 1 ? 'badge-red' : meses <= 2 ? 'badge-warn' : 'badge-green'
+      const recQty = Math.ceil(media * 3)
+      return `<div class="fc-item ${cls}">
+        <div class="fc-item-head">
+          <div>
+            <div style="font-weight:600;font-size:14px">${p.nome}</div>
+            <div style="font-size:11px;color:var(--text-faint)">${p.id}</div>
+          </div>
+          <span class="badge ${badge}">${label}</span>
+        </div>
+        <div class="fc-meta">
+          <div>Estoque atual: <strong>${estoque}</strong></div>
+          <div>Média de saídas/mês: <strong>${media}</strong></div>
+          ${recQty > 0 ? `<div style="color:var(--accent)">Sugestão de pedido: <strong>${recQty} unidades</strong></div>` : '<div style="color:var(--text-faint)">Sem histórico de saídas</div>'}
+        </div>
+      </div>`
+    }).join('')
+}
+
+// ─── Init ───
+renderDash()
+</script>
+</body>
+</html>
